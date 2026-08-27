@@ -167,7 +167,7 @@ node:
   # Tailscale SaaS uses 180d; set to a positive duration to match that behaviour.
   #
   # Default: 0 (no default expiry)
-  expiry: 0
+  expiry: 30d
 
   ephemeral:
     # Time before an inactive ephemeral node is deleted.
