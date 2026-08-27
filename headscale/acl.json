@@ -1,7 +1,8 @@
 // vim: ft=jsonc tabstop=2 shiftwidth=2
 {
   "groups": {
-    "group:admins": ["fredrikekre@", "maleadt@"],
+    "group:admins": ["fredrikekre@", "maleadt@", "Keno@"],
+    "group:ci-admins": ["fredrikekre@", "maleadt@", "Keno@"],
     "group:julialang-ci": ["fredrikekre@", "maleadt@"],
     "group:julialang-infra": ["fredrikekre@", "maleadt@"],
   },
@@ -14,6 +15,12 @@
     "tag:julialang-ci": ["group:admins", "group:julialang-ci"],
     "tag:amdci": ["group:admins"],
     "tag:gpuci": ["group:admins"],
+    "tag:ci-ssh-julialang": ["group:ci-admins"],
+    "tag:ci-ssh-julia": ["group:ci-admins"],
+    "tag:ci-ssh-ubuntu": ["group:ci-admins"],
+    "tag:ci-ssh-administrator-arm1": ["group:ci-admins"],
+    "tag:infra-ssh-ubuntu": ["group:julialang-infra"],
+    "tag:infra-ssh-ec2-user": ["group:julialang-infra"],
   },
   // Network policies
   "grants": [
@@ -47,23 +54,147 @@
       "dst": ["tag:headscale"],
       "users": ["ubuntu"],
     },
-    // Allow admins to SSH to to all tagged devices
+    // Allow CI admins to SSH to Linux CI hosts as julialang
     {
       "action": "accept",
-      "src": ["group:admins"],
-      "dst": ["autogroup:tagged"],
-      "users": ["autogroup:nonroot"],
+      "src": ["group:ci-admins"],
+      "dst": ["tag:ci-ssh-julialang"],
+      "users": ["julialang"],
+    },
+    // Allow CI admins to SSH to macOS CI hosts as julia
+    {
+      "action": "accept",
+      "src": ["group:ci-admins"],
+      "dst": ["tag:ci-ssh-julia"],
+      "users": ["julia"],
+    },
+    // Allow CI admins to SSH only to the compromised arm1 exception as
+    // administrator until its clean reimage.
+    {
+      "action": "accept",
+      "src": ["group:ci-admins"],
+      "dst": ["tag:ci-ssh-administrator-arm1"],
+      "users": ["administrator"],
+    },
+    // Allow CI admins to SSH to bbci as ubuntu
+    {
+      "action": "accept",
+      "src": ["group:ci-admins"],
+      "dst": ["tag:ci-ssh-ubuntu"],
+      "users": ["ubuntu"],
+    },
+    // Allow JuliaLang infra admins to SSH to Ubuntu public AWS services as ubuntu
+    {
+      "action": "accept",
+      "src": ["group:julialang-infra"],
+      "dst": ["tag:infra-ssh-ubuntu"],
+      "users": ["ubuntu"],
+    },
+    // Allow JuliaLang infra admins to SSH to cache.julialang.org as ec2-user
+    {
+      "action": "accept",
+      "src": ["group:julialang-infra"],
+      "dst": ["tag:infra-ssh-ec2-user"],
+      "users": ["ec2-user"],
     },
   ],
   // SSH tests
   "sshTests": [
-    // Anti-lockout rule test
+    // Preserve Headscale anti-lockout behavior.
     {
       "src": "group:admins",
       "dst": ["tag:headscale"],
       "accept": ["ubuntu"],
       "check": [],
       "deny": ["root"]
+    },
+    // CI-admin mappings and class-specific denials.
+    {
+      "src": "group:ci-admins",
+      "dst": ["tag:ci-ssh-julialang"],
+      "accept": ["julialang"],
+      "check": [],
+      "deny": ["root", "buildkite", "julia", "ubuntu", "administrator", "maleadt", "tbesard"]
+    },
+    {
+      "src": "group:ci-admins",
+      "dst": ["tag:ci-ssh-julia"],
+      "accept": ["julia"],
+      "check": [],
+      "deny": ["root", "buildkite", "julialang", "ubuntu", "administrator", "maleadt", "tbesard"]
+    },
+    {
+      "src": "group:ci-admins",
+      "dst": ["tag:ci-ssh-administrator-arm1"],
+      "accept": ["administrator"],
+      "check": [],
+      "deny": ["root", "buildkite", "julialang", "julia", "ubuntu", "maleadt", "tbesard"]
+    },
+    {
+      "src": "group:ci-admins",
+      "dst": ["tag:ci-ssh-ubuntu"],
+      "accept": ["ubuntu"],
+      "check": [],
+      "deny": ["root", "buildkite", "julialang", "julia", "administrator", "maleadt", "tbesard"]
+    },
+    // A real tailnet identity outside group:ci-admins must be denied each
+    // otherwise-permitted service account.
+    {
+      "src": "staticfloat@",
+      "dst": ["tag:ci-ssh-julialang"],
+      "accept": [],
+      "check": [],
+      "deny": ["julialang"]
+    },
+    {
+      "src": "staticfloat@",
+      "dst": ["tag:ci-ssh-julia"],
+      "accept": [],
+      "check": [],
+      "deny": ["julia"]
+    },
+    {
+      "src": "staticfloat@",
+      "dst": ["tag:ci-ssh-administrator-arm1"],
+      "accept": [],
+      "check": [],
+      "deny": ["administrator"]
+    },
+    {
+      "src": "staticfloat@",
+      "dst": ["tag:ci-ssh-ubuntu"],
+      "accept": [],
+      "check": [],
+      "deny": ["ubuntu"]
+    },
+    // Public AWS infrastructure: login-specific mappings for group:julialang-infra.
+    {
+      "src": "group:julialang-infra",
+      "dst": ["tag:infra-ssh-ubuntu"],
+      "accept": ["ubuntu"],
+      "check": [],
+      "deny": ["root", "ec2-user", "buildkite", "julialang", "julia", "administrator", "maleadt", "tbesard"]
+    },
+    {
+      "src": "group:julialang-infra",
+      "dst": ["tag:infra-ssh-ec2-user"],
+      "accept": ["ec2-user"],
+      "check": [],
+      "deny": ["root", "ubuntu", "buildkite", "julialang", "julia", "administrator", "maleadt", "tbesard"]
+    },
+    {
+      "src": "staticfloat@",
+      "dst": ["tag:infra-ssh-ubuntu"],
+      "accept": [],
+      "check": [],
+      "deny": ["ubuntu", "ec2-user"]
+    },
+    {
+      "src": "staticfloat@",
+      "dst": ["tag:infra-ssh-ec2-user"],
+      "accept": [],
+      "check": [],
+      "deny": ["ubuntu", "ec2-user"]
     }
   ]
 }
