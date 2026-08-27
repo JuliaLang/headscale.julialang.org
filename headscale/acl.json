@@ -12,6 +12,7 @@
     "tag:packageserver": ["group:admins"],
     "tag:storageserver": ["group:admins"],
     "tag:headscale": [],
+    "tag:server": ["group:julialang-infra"],
     "tag:julialang-ci": ["group:admins", "group:julialang-ci"],
     "tag:amdci": ["group:admins"],
     "tag:gpuci": ["group:admins"],
@@ -24,11 +25,31 @@
   },
   // Network policies
   "grants": [
-    // Allow humans and tagged devices to connect to tagged devices
+    // Allow humans to connect to tagged devices
     {
-      "src": ["autogroup:member", "autogroup:tagged"],
+      "src": ["autogroup:member"],
       "dst": ["autogroup:tagged"],
       "ip": ["*"]
+    },
+    // Allow the status server to scrape node_exporter on CI, package, and storage hosts.
+    {
+      "src": ["tag:server"],
+      "dst": [
+        "tag:ci-ssh-julialang",
+        "tag:ci-ssh-julia",
+        "tag:ci-ssh-ubuntu",
+        "tag:ci-ssh-administrator-arm1",
+        "tag:julialang-ci",
+        "tag:packageserver",
+        "tag:storageserver"
+      ],
+      "ip": ["tcp:9100"]
+    },
+    // Allow the status server to monitor package-server service endpoints.
+    {
+      "src": ["tag:server"],
+      "dst": ["tag:packageserver"],
+      "ip": ["tcp:8001", "tcp:8002", "tcp:9113"]
     },
     // Allow humans to connect to their own devices
     {
@@ -36,6 +57,161 @@
       "dst": ["autogroup:self"],
       "ip": ["*"]
     },
+  ],
+  // Network policy tests
+  "tests": [
+    {
+      "src": "tag:server",
+      "proto": "tcp",
+      "accept": [
+        "100.64.0.26:9100",
+        "100.64.0.97:9100",
+        "100.64.0.104:9100",
+        "100.64.0.97:8001",
+        "100.64.0.97:8002",
+        "100.64.0.97:9113"
+      ],
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.5:22",
+        "100.64.0.34:80",
+        "100.64.0.71:8000"
+      ]
+    },
+    {
+      "src": "tag:ci-ssh-administrator-arm1",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.21:9100",
+        "100.64.0.5:22",
+        "100.64.0.34:80",
+        "100.64.0.97:8001",
+        "100.64.0.110:3000"
+      ]
+    },
+    {
+      "src": "tag:ci-ssh-julia",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.55:22",
+        "100.64.0.5:22",
+        "100.64.0.34:80",
+        "100.64.0.71:8000",
+        "100.64.0.97:8001"
+      ]
+    },
+    {
+      "src": "tag:ci-ssh-julialang",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.5:22",
+        "100.64.0.34:80",
+        "100.64.0.97:8001"
+      ]
+    },
+    {
+      "src": "tag:ci-ssh-ubuntu",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.5:22",
+        "100.64.0.97:8001"
+      ]
+    },
+    {
+      "src": "tag:julialang-ci",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.5:22",
+        "100.64.0.97:8001"
+      ]
+    },
+    {
+      "src": "tag:packageserver",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.5:22",
+        "100.64.0.104:443",
+        "100.64.0.110:3000"
+      ]
+    },
+    {
+      "src": "tag:storageserver",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.5:22",
+        "100.64.0.97:8001",
+        "100.64.0.110:3000"
+      ]
+    },
+    {
+      "src": "tag:pkgservers",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:9100",
+        "100.64.0.97:8001",
+        "100.64.0.104:443"
+      ]
+    },
+    {
+      "src": "tag:infra-ssh-ubuntu",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.5:22",
+        "100.64.0.97:8001"
+      ]
+    },
+    {
+      "src": "tag:infra-ssh-ec2-user",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.5:22",
+        "100.64.0.97:8001"
+      ]
+    },
+    {
+      "src": "tag:amdci",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.5:22",
+        "100.64.0.97:8001"
+      ]
+    },
+    {
+      "src": "tag:gpuci",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.5:22",
+        "100.64.0.97:8001"
+      ]
+    },
+    {
+      "src": "tag:servers",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.5:22",
+        "100.64.0.34:80",
+        "100.64.0.97:8001"
+      ]
+    },
+    {
+      "src": "tag:headscale",
+      "proto": "tcp",
+      "deny": [
+        "100.64.0.21:22",
+        "100.64.0.34:80",
+        "100.64.0.97:8001"
+      ]
+    }
   ],
   // SSH policies
   "ssh": [
