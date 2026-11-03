@@ -19,7 +19,6 @@
     "tag:ci-ssh-julialang": ["group:ci-admins"],
     "tag:ci-ssh-julia": ["group:ci-admins"],
     "tag:ci-ssh-ubuntu": ["group:ci-admins"],
-    "tag:ci-ssh-administrator-arm1": ["group:ci-admins"],
     "tag:infra-ssh-ubuntu": ["group:julialang-infra"],
     "tag:infra-ssh-ec2-user": ["group:julialang-infra"],
     "tag:logsync": [], // GH Actions log-sync job; assigned only via preauth key
@@ -39,7 +38,6 @@
         "tag:ci-ssh-julialang",
         "tag:ci-ssh-julia",
         "tag:ci-ssh-ubuntu",
-        "tag:ci-ssh-administrator-arm1",
         "tag:julialang-ci",
         "tag:packageserver",
         "tag:storageserver"
@@ -83,18 +81,6 @@
         "100.64.0.5:22",
         "100.64.0.34:80",
         "100.64.0.71:8000"
-      ]
-    },
-    {
-      "src": "tag:ci-ssh-administrator-arm1",
-      "proto": "tcp",
-      "deny": [
-        "100.64.0.21:22",
-        "100.64.0.21:9100",
-        "100.64.0.5:22",
-        "100.64.0.34:80",
-        "100.64.0.97:8001",
-        "100.64.0.110:3000"
       ]
     },
     {
@@ -252,14 +238,6 @@
       "dst": ["tag:ci-ssh-julia"],
       "users": ["julia"],
     },
-    // Allow CI admins to SSH only to the compromised arm1 exception as
-    // administrator until its clean reimage.
-    {
-      "action": "accept",
-      "src": ["group:ci-admins"],
-      "dst": ["tag:ci-ssh-administrator-arm1"],
-      "users": ["administrator"],
-    },
     // Allow CI admins to SSH to bbci as ubuntu
     {
       "action": "accept",
@@ -316,13 +294,6 @@
     },
     {
       "src": "group:ci-admins",
-      "dst": ["tag:ci-ssh-administrator-arm1"],
-      "accept": ["administrator"],
-      "check": [],
-      "deny": ["root", "buildkite", "julialang", "julia", "ubuntu", "maleadt", "tbesard"]
-    },
-    {
-      "src": "group:ci-admins",
       "dst": ["tag:ci-ssh-ubuntu"],
       "accept": ["ubuntu"],
       "check": [],
@@ -343,13 +314,6 @@
       "accept": [],
       "check": [],
       "deny": ["julia"]
-    },
-    {
-      "src": "staticfloat@",
-      "dst": ["tag:ci-ssh-administrator-arm1"],
-      "accept": [],
-      "check": [],
-      "deny": ["administrator"]
     },
     {
       "src": "staticfloat@",
