@@ -22,6 +22,7 @@
     "tag:ci-ssh-administrator-arm1": ["group:ci-admins"],
     "tag:infra-ssh-ubuntu": ["group:julialang-infra"],
     "tag:infra-ssh-ec2-user": ["group:julialang-infra"],
+    "tag:logsync": [], // GH Actions log-sync job; assigned only via preauth key
   },
   // Network policies
   "grants": [
@@ -50,6 +51,12 @@
       "src": ["tag:server"],
       "dst": ["tag:packageserver"],
       "ip": ["tcp:8001", "tcp:8002", "tcp:9113"]
+    },
+    // Allow the log-sync CI job to reach the package servers over SSH
+    {
+      "src": ["tag:logsync"],
+      "dst": ["tag:packageserver"],
+      "ip": ["tcp:22"]
     },
     // Allow humans to connect to their own devices
     {
@@ -273,6 +280,13 @@
       "dst": ["tag:infra-ssh-ec2-user"],
       "users": ["ec2-user"],
     },
+    // Allow tag:logsync to SSH to the package servers as the limited logsync user
+    {
+      "action": "accept",
+      "src": ["tag:logsync"],
+      "dst": ["tag:packageserver"],
+      "users": ["logsync"],
+    },
   ],
   // SSH tests
   "sshTests": [
@@ -371,6 +385,18 @@
       "accept": [],
       "check": [],
       "deny": ["ubuntu", "ec2-user"]
+    },
+    // Note: tag:logsync can not be tested here; its nodes are ephemeral CI
+    // runners, so the tag usually resolves to no IP addresses and the test
+    // fails.
+    // A real tailnet identity outside group:julialang-infra must be denied on
+    // the package servers.
+    {
+      "src": "staticfloat@",
+      "dst": ["tag:packageserver"],
+      "accept": [],
+      "check": [],
+      "deny": ["root", "ubuntu", "logsync"]
     }
   ]
 }
