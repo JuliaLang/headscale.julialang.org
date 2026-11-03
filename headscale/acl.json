@@ -222,12 +222,13 @@
   ],
   // SSH policies
   "ssh": [
-    // Allow group:julialang-infra to SSH to tag:packageserver and
-    // tag:storageserver as ubuntu
+    // Allow group:julialang-infra to SSH to tag:packageserver,
+    // tag:storageserver and tag:server as ubuntu
     {
-      "action": "check",
+      // "action": "check",
+      "action": "accept",
       "src": ["group:julialang-infra"],
-      "dst": ["tag:packageserver", "tag:storageserver"],
+      "dst": ["tag:packageserver", "tag:storageserver", "tag:server"],
       "users": ["ubuntu"],
     },
     // Allow admins to SSH to tag:headscale as ubuntu
