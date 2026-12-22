@@ -1,9 +1,8 @@
-version: '3'
-
 services:
 
   nginx:
-    image: jonasal/nginx-certbot:6.2.0
+    # https://hub.docker.com/r/jonasal/nginx-certbot/tags
+    image: jonasal/nginx-certbot@sha256:4831319abf2264f3495a574407bfe236acebd50d38c47f3d1bcf6c32bca1ed33 # 6.2.0-nginx1.31.11
     container_name: nginx
     # ports:
     #   - "80:80/tcp"
@@ -21,7 +20,8 @@ services:
     env_file: ./secrets/nginx.env
 
   dex:
-    image: ghcr.io/dexidp/dex:v2.45.1
+    # https://hub.docker.com/r/dexidp/dex/tags
+    image: ghcr.io/dexidp/dex@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab # v2.46.1
     container_name: dex
     # ports:
     #   - "5558:5558/tcp"
